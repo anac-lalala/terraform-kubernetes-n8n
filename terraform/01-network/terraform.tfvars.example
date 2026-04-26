@@ -1,0 +1,8 @@
+project_name = "class-k3s"
+aws_region = "us-east-1"
+vpc_cidr = "172.20.4.0/22"
+public_subnet_a_cidr = "172.20.4.0/24"
+public_subnet_b_cidr = "172.20.5.0/24"
+db_subnet_a_cidr = "172.20.6.0/24"
+db_subnet_b_cidr = "172.20.7.0/24"
+environment = "dev"

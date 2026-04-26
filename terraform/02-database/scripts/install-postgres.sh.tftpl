@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+set -euxo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y
+apt-get install -y postgresql postgresql-contrib
+
+DATA_MOUNT="/data/postgresql"
+DEVICE=""
+
+for candidate in /dev/nvme1n1 /dev/xvdf /dev/sdf; do
+  if [[ -d "$${candidate}" ]]; then
+    DEVICE="$${candidate}"
+    break
+  fi
+done
+
+if [[ -z "$${DEVICE}" ]]; then
+  for _ in $(seq 1 24); do
+    sleep 10
+    for candidate in /dev/nvme1n1 /dev/xvdf /dev/sdf; do
+      if [[ -d "$${candidate}" ]]; then
+        DEVICE="$${candidate}"
+        break
+      fi
+    done
+    if [[ -n "$${DEVICE}" ]]; then
+      break
+    fi
+  done
+fi
+
+if [[ -z "$${DEVICE}" ]]; then
+  echo "No se detecto el volumen de datos adicional."
+  exit 1
+fi
+
+if ! blkid "$${DEVICE}"; then
+  mkfs.ext4 "$${DEVICE}"
+fi
+
+mkdir -p "$${DATA_MOUNT}"
+
+if ! grep -q "$${DATA_MOUNT}" /etc/fstab; then
+  echo "$${DEVICE} $${DATA_MOUNT} ext4 defaults,nofail 0 2" >> /etc/fstab
+fi
+
+mount -a
+
+systemctl stop postgresql || true
+
+if [[ -d /var/lib/postgresql ]]; then
+  cp -a /var/lib/postgresql/. "$${DATA_MOUNT}/"
+fi
+
+chown -R postgres:postgres "$${DATA_MOUNT}"
+chmod 700 "$${DATA_MOUNT}"
+
+PG_CONF=$(find /etc/postgresql -name postgresql.conf | head -n1)
+PG_HBA=$(find /etc/postgresql -name pg_hba.conf | head -n1)
+
+sed -i "s|^data_directory =.*|data_directory = '$${DATA_MOUNT}'|" "$${PG_CONF}"
+sed -i "s|^#listen_addresses =.*|listen_addresses = '*'|" "$${PG_CONF}"
+
+if ! grep -q "${vpc_cidr}" "$${PG_HBA}"; then
+  echo "host all all ${vpc_cidr} scram-sha-256" >> "$${PG_HBA}"
+fi
+
+systemctl enable postgresql
+systemctl start postgresql
+
+DB_NAME="${n8n_db_name}"
+DB_USER="${n8n_db_user}"
+DB_PASSWORD="${n8n_db_password}"
+DB_PASSWORD_ESCAPED="$${DB_PASSWORD//\'/\'\'}"
+
+sudo -u postgres psql <<SQL
+DO
+\$\$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = '$${DB_USER}') THEN
+    CREATE ROLE $${DB_USER} LOGIN PASSWORD '$${DB_PASSWORD_ESCAPED}';
+   ELSE
+    ALTER ROLE $${DB_USER} WITH LOGIN PASSWORD '$${DB_PASSWORD_ESCAPED}';
+   END IF;
+END
+\$\$;
+SQL
+
+sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='$${DB_NAME}'" | grep -q 1 || \
+  sudo -u postgres createdb -O "$${DB_USER}" "$${DB_NAME}"
+
+sudo -u postgres psql -d "$${DB_NAME}" -c "GRANT ALL PRIVILEGES ON DATABASE $${DB_NAME} TO $${DB_USER};"
+
+cat >/root/n8n-db.env <<EOF
+N8N_DB_NAME=$${DB_NAME}
+N8N_DB_USER=$${DB_USER}
+N8N_DB_PASSWORD=$${DB_PASSWORD}
+EOF
+chmod 600 /root/n8n-db.env

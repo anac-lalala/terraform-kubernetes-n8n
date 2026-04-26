@@ -1,0 +1,46 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Terraform vars sensibles/locales
+*.auto.tfvars
+terraform.tfvars
+*.tfvars
+!.gitkeep
+!*.example
+!terraform.tfvars.example
+
+# Lock file (recomendado versionarlo para reproducibilidad)
+!.terraform.lock.hcl
+
+# Plan files
+*.tfplan
+plan.out
+
+# Kubernetes generated manifests / secretos runtime
+k8s-apps/**/generated/
+**/*secret*.generated.yaml
+**/*secret*.yaml.local
+
+# Shell / OS / editor
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Keys y material sensible
+*.pem
+*.key
+*.crt

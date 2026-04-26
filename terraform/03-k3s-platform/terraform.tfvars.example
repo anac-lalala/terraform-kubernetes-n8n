@@ -1,0 +1,8 @@
+project_name = "class-k3s"
+aws_region = "us-east-1"
+key_name = "NOMBRE-DE-MI-KEY-PAIR-EXISTENTE"
+allowed_ssh_cidr = "MI_IP_PUBLICA/32"
+instance_type_k3s_server = "t3.small"
+instance_type_k3s_worker = "t3.small"
+root_volume_size = 25
+environment = "dev"
