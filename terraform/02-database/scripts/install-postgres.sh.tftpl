@@ -9,7 +9,7 @@ DATA_MOUNT="/data/postgresql"
 DEVICE=""
 
 for candidate in /dev/nvme1n1 /dev/xvdf /dev/sdf; do
-  if [[ -d "$${candidate}" ]]; then
+  if [[ -b "$${candidate}" ]]; then
     DEVICE="$${candidate}"
     break
   fi
@@ -19,7 +19,7 @@ if [[ -z "$${DEVICE}" ]]; then
   for _ in $(seq 1 24); do
     sleep 10
     for candidate in /dev/nvme1n1 /dev/xvdf /dev/sdf; do
-      if [[ -d "$${candidate}" ]]; then
+      if [[ -b "$${candidate}" ]]; then
         DEVICE="$${candidate}"
         break
       fi

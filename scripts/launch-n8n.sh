@@ -15,6 +15,24 @@ if ! command -v terraform >/dev/null 2>&1; then
   exit 1
 fi
 
+KUBECONFIG_FILE="${KUBECONFIG:-$HOME/.kube/k3s-aws.yaml}"
+
+if [[ ! -f "${KUBECONFIG_FILE}" ]]; then
+  echo "No existe kubeconfig: ${KUBECONFIG_FILE}"
+  echo "Crea el kubeconfig desde el server K3s antes de ejecutar este script."
+  exit 1
+fi
+
+export KUBECONFIG="${KUBECONFIG_FILE}"
+
+echo "Validando conexion con cluster Kubernetes..."
+if ! kubectl get nodes -o wide; then
+  echo "No se pudo conectar al cluster Kubernetes."
+  echo "Revisa que KUBECONFIG apunte al cluster K3s AWS y no a Minikube."
+  echo "KUBECONFIG actual: ${KUBECONFIG}"
+  exit 1
+fi
+
 chmod +x ./scripts/setup-n8n.sh ./scripts/validate-n8n.sh
 
 echo "[1/5] Generando manifiestos runtime para n8n"

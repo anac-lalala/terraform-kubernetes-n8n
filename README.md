@@ -182,6 +182,11 @@ Este script reemplaza `127.0.0.1` por la IP o DNS indicada.
 
 ## 14) Importar cluster en Lens
 
+En tu PC crea un túnel:
+```bash
+ssh -i ~/.ssh/mi-key.pem -L 6443:127.0.0.1:6443 ubuntu@<K3S_SERVER_PUBLIC_IP_O_DNS>
+```
+
 1. Copia el kubeconfig ajustado a tu equipo local.
 2. En Lens: Add Cluster -> Browse Kubeconfig.
 3. Selecciona el archivo kubeconfig.
@@ -210,6 +215,10 @@ Debe mostrar NodePort 30080 para HTTP.
 
 Desde la raiz del proyecto:
 
+```bash
+ mkdir -p ~/.kube
+cp /mnt/c/Users/<user>/AppData/Roaming/Lens/kubeconfigs/<id>-pasted-kubeconfig.yaml ~/.kube/k3s-aws.yaml
+```
 ```bash
 chmod +x ./scripts/launch-n8n.sh ./scripts/setup-n8n.sh ./scripts/validate-n8n.sh
 ./scripts/launch-n8n.sh
